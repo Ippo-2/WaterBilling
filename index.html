@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Water Billing Statement</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fafafa;
+      margin: 40px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 600px;
+    }
+    h1 {
+      text-align: center;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    label {
+      font-size: 14px;
+      margin-bottom: 5px;
+      display: block;
+      color: #444;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+    button {
+      background: #333;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #555; }
+    #transactionCount {
+      font-weight: bold;
+      color: #333;
+    }
+    #billingOutput {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #fff;
+      font-family: monospace;
+      white-space: pre-line;
+      color: #222;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Water Billing Statement</h1>
+    
+    <label for="customerName">Customer Name</label>
+    <input type="text" id="customerName" required>
+    
+    <label for="consumption">Water Consumption (m³)</label>
+    <input type="number" id="consumption" min="1" required>
+    
+    <label for="customerType">Customer Type</label>
+    <select id="customerType">
+      <option value="Regular">Regular</option>
+      <option value="Senior">Senior Citizen</option>
+      <option value="Solo">Solo Parent</option>
+    </select>
+    
+    <button onclick="generateBill()">Generate Bill</button>
+    
+    <p>Transactions Processed: <span id="transactionCount">0</span></p>
+    
+    <div id="billingOutput"></div>
+
+    <!-- Transaction Log Table -->
+    <h3>Transaction Log</h3>
+    <table id="logTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Consumption</th>
+          <th>Type</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let transactionCount = 0;
+    let transactions = []; // store all transactions
+
+    // FUNCTION
+    function generateBill() {
+      // DOM METHODS
+      const name = document.getElementById("customerName").value.trim();
+      const consumption = parseInt(document.getElementById("consumption").value);
+      const type = document.getElementById("customerType").value;
+
+      // CONDITIONAL 
+      if (!name || isNaN(consumption) || consumption <= 0) {
+        alert("Please enter valid inputs.");
+        return;
+      }
+
+      // CONDITIONAL 
+      let rate;
+      if (consumption <= 20) rate = 25;
+      else if (consumption <= 40) rate = 35;
+      else if (consumption <= 60) rate = 45;
+      else rate = 60;
+
+      let amount = consumption * rate;
+      let discount = 0;
+
+      // CONDITIONAL 
+      switch (type) {
+        case "Senior": discount = amount * 0.25; break;
+        case "Solo": discount = amount * 0.15; break;
+      }
+
+      let total = amount - discount;
+
+      transactionCount++;
+      document.getElementById("transactionCount").innerText = transactionCount;
+
+      transactions.push({ name, consumption, type, total });
+
+      // LOOP
+      const tbody = document.querySelector("#logTable tbody");
+      tbody.innerHTML = ""; 
+      for (let i = 0; i < transactions.length; i++) {
+        const t = transactions[i];
+        tbody.innerHTML += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${t.name}</td>
+            <td>${t.consumption}</td>
+            <td>${t.type}</td>
+            <td>₱${t.total.toFixed(2)}</td>
+          </tr>
+        `;
+      }
+
+      // DOM
+      const statement =
+`WATER BILLING
+
+Customer Name : ${name}
+Customer Type : ${type}
+Water Usage   : ${consumption} cu.m
+Rate          : ₱${rate.toFixed(2)} / cu.m
+Amount        : ₱${amount.toFixed(2)}
+Discount      : ₱${discount.toFixed(2)}
+TOTAL BILL    : ₱${total.toFixed(2)}`;
+
+      document.getElementById("billingOutput").innerText = statement;
+
+      recordTransaction(name, consumption, type, rate, amount, discount, total);
+    }
+
+    // FUNCTION
+    function recordTransaction(name, consumption, type, rate, amount, discount, total) {
+      const scriptURL = "https://script.google.com/macros/s/AKfycbzBKAfl5y04hh93FEe043L2LcjSWZ43mr9CoxYKfkAymg8F_C-dZ06m9VTUireqW6CK/exec"; 
+      const data = new URLSearchParams({
+        name: name,
+        consumption: consumption,
+        type: type,
+        rate: rate,
+        amount: amount,
+        discount: discount,
+        total: total
+      });
+
+      fetch(scriptURL, { method: "POST", body: data })
+        .then(res => res.text())
+        .then(msg => console.log("Transaction recorded:", msg))
+        .catch(err => console.error("Error:", err));
+    }
+  </script>
+</body>
+</html>
